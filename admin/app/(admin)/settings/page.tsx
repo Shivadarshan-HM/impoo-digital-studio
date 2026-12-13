@@ -1,9 +1,7 @@
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
-import { motion } from "framer-motion";
 import {
-  Settings,
   Building2,
   Phone,
   Mail,
@@ -12,7 +10,6 @@ import {
   RotateCcw,
   Sparkles,
   AlertCircle,
-  CheckCircle2,
   Lock,
   KeyRound,
 } from "lucide-react";
@@ -30,6 +27,7 @@ import {
   logoutAdmin,
   StudioSettings,
 } from "@/lib/api";
+import { getErrorMessage } from "@/lib/utils";
 
 export default function SettingsPage() {
   const { toast } = useToast();
@@ -59,10 +57,10 @@ export default function SettingsPage() {
         const data = await getStudioSettings();
         setSavedSettings(data);
         setForm(data);
-      } catch (err: any) {
+      } catch (err: unknown) {
         toast({
           title: "Error Loading Settings",
-          description: err.message || "Failed to fetch studio settings.",
+          description: getErrorMessage(err, "Failed to fetch studio settings."),
           variant: "error",
         });
       } finally {
@@ -168,10 +166,10 @@ export default function SettingsPage() {
         description: "Studio contact info and branding updated successfully.",
         variant: "success",
       });
-    } catch (err: any) {
+    } catch (err: unknown) {
       toast({
         title: "Save Failed",
-        description: err.message || "Failed to update studio settings.",
+        description: getErrorMessage(err, "Failed to update studio settings."),
         variant: "error",
       });
     } finally {
@@ -205,8 +203,8 @@ export default function SettingsPage() {
       setTimeout(() => {
         logoutAdmin();
       }, 1200);
-    } catch (err: any) {
-      const errMsg = err.message || "Failed to update password.";
+    } catch (err: unknown) {
+      const errMsg = getErrorMessage(err, "Failed to update password.");
       setPasswordError(errMsg);
       toast({
         title: "Password Change Failed",

@@ -61,6 +61,13 @@ def delete_cloudinary_image(public_id_or_url: str) -> bool:
     if not public_id_or_url or not CLOUD_NAME:
         return False
 
+    # Skip non-Cloudinary URLs or local static paths
+    if (
+        public_id_or_url.startswith("/")
+        or public_id_or_url.startswith("http")
+    ) and "cloudinary.com" not in public_id_or_url:
+        return False
+
     public_id = public_id_or_url
     if "cloudinary.com" in public_id_or_url:
         extracted = extract_public_id_from_url(public_id_or_url)

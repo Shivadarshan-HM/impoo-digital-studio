@@ -1,4 +1,3 @@
-import PortfolioCategoryCard from "./PortfolioCategoryCard";
 import styles from "./PortfolioSection.module.css";
 import { getPublishedCategories, type PublicCategory } from "@/lib/api";
 import CoolSlideGallery from "@/components/lightswind/cool-slide-gallery";
@@ -54,36 +53,51 @@ const DEFAULT_DEFS: CategoryDef[] = [
 export default async function PortfolioSection() {
   // Fetch dynamic categories from FastAPI backend public API
   let fetchedCategories: PublicCategory[] = [];
+  let apiSucceeded = false;
   try {
     fetchedCategories = await getPublishedCategories();
+    apiSucceeded = true;
   } catch (error) {
     console.warn("Could not fetch categories from backend API, using fallback data:", error);
     fetchedCategories = [];
   }
 
-  // Create a map by slug for fast lookup
-  const categoryMap = new Map<string, PublicCategory>();
-  fetchedCategories.forEach((cat) => {
-    categoryMap.set(cat.slug, cat);
-  });
+  const defBySlug = new Map<string, CategoryDef>(
+    DEFAULT_DEFS.map((def) => [def.slug, def])
+  );
 
-  // Combine definitions with API data or fallback
-  const categoriesData = DEFAULT_DEFS.map((def) => {
-    const apiData = categoryMap.get(def.slug);
-    
-    // Specifically override Haldi cover image as requested
-    let coverImage = apiData?.cover_image_url || def.fallbackCover;
-    if (def.slug === "haldi" && !apiData?.cover_image_url) {
-      coverImage = "/images/Haldi/WhatsApp%20Image%202026-07-19%20at%207.44.16%20PM.jpeg";
-    }
-
-    return {
-      ...def,
-      name: apiData?.name || def.name,
-      photoCount: apiData?.photo_count ?? 0,
-      coverImage: coverImage,
-    };
-  });
+  // When backend API responds, render all published categories from DB (including newly created ones).
+  // Only fall back to DEFAULT_DEFS if the backend API is unreachable.
+  const categoriesData = apiSucceeded
+    ? fetchedCategories.map((cat, idx) => {
+        const def = defBySlug.get(cat.slug);
+        let coverImage = cat.cover_image_url || def?.fallbackCover || "/portfolio/wedding/cover.jpg";
+        if (cat.slug === "haldi" && !cat.cover_image_url) {
+          coverImage = "/images/Haldi/WhatsApp%20Image%202026-07-19%20at%207.44.16%20PM.jpeg";
+        }
+        return {
+          name: cat.name,
+          slug: cat.slug,
+          coverImage,
+          photoCount: cat.photo_count ?? 0,
+          isHero: def?.isHero ?? idx === 0,
+          isBabyShoot: def?.isBabyShoot ?? false,
+        };
+      })
+    : DEFAULT_DEFS.map((def) => {
+        const coverImage =
+          def.slug === "haldi"
+            ? "/images/Haldi/WhatsApp%20Image%202026-07-19%20at%207.44.16%20PM.jpeg"
+            : def.fallbackCover;
+        return {
+          name: def.name,
+          slug: def.slug,
+          coverImage,
+          photoCount: 0,
+          isHero: def.isHero,
+          isBabyShoot: def.isBabyShoot,
+        };
+      });
 
   const gallerySlides = categoriesData.map(c => ({
     src: c.coverImage,
@@ -102,8 +116,10 @@ export default async function PortfolioSection() {
       {/* Wave Grid Background */}
       <div className="absolute inset-0 z-0">
         <WaveGridBackground 
+          gridSize={18}
           colorBase="#ffffff" 
           colorHigh="#C8A86B" 
+          vignette={false}
           autoAnimate={true}
         />
       </div>
@@ -123,9 +139,9 @@ export default async function PortfolioSection() {
         </div>
 
         {/* Cool Slide Gallery replacing the Grid */}
-        <div className="w-full h-[600px] mt-12 flex items-center justify-center rounded-2xl overflow-hidden relative">
-          <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px] border border-white/5 rounded-2xl z-0" />
-          <div className="relative z-10 w-full h-full pt-6">
+        <div className="w-full h-[440px] sm:h-[520px] md:h-[600px] mt-8 md:mt-12 flex items-center justify-center rounded-2xl overflow-hidden relative">
+          <div className="absolute inset-0 bg-black/55 border border-white/5 rounded-2xl z-0" />
+          <div className="relative z-10 w-full h-full pt-4 md:pt-6">
             <CoolSlideGallery
               slides={gallerySlides}
               cardWidth={360}

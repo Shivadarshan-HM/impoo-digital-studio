@@ -1,7 +1,7 @@
 import { MetadataRoute } from "next";
 import { getPublishedCategories } from "@/lib/api";
 
-const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://impoo-digital-studio-c7n1-gilt.vercel.app";
+const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://impodigitalstudio.com";
 
 const DEFAULT_SLUGS = [
   "wedding",
@@ -16,9 +16,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   try {
     const categories = await getPublishedCategories();
-    if (categories && categories.length > 0) {
-      const fetchedSlugs = categories.map((c) => c.slug);
-      slugs = Array.from(new Set([...DEFAULT_SLUGS, ...fetchedSlugs]));
+    if (categories) {
+      slugs = categories.map((c) => c.slug);
     }
   } catch (err) {
     console.warn("Failed to fetch dynamic categories for sitemap, using default slugs:", err);

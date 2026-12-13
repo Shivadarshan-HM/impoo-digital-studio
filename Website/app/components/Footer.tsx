@@ -4,8 +4,19 @@ import { useEffect, useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import styles from "./Footer.module.css";
+import type { PublicStudioSettings } from "@/lib/api";
+import { scrollToTarget } from "@/lib/scroll";
 
-export default function Footer() {
+export default function Footer({
+  studioSettings,
+}: {
+  studioSettings?: PublicStudioSettings | null;
+}) {
+  const studioName = studioSettings?.studio_name || "IMPOO Digital Studio";
+  const phone = studioSettings?.phone || "+91 9739747628";
+  const cleanPhoneDigits = phone.replace(/[^0-9]/g, "");
+  const telHref = `tel:${phone.replace(/[^0-9+]/g, "")}`;
+  const waHref = `https://wa.me/${cleanPhoneDigits}`;
   const footerRef = useRef<HTMLElement>(null);
   const elementsRef = useRef<(HTMLElement | null)[]>([]);
 
@@ -51,11 +62,10 @@ export default function Footer() {
   }, []);
 
   const scrollToSection = (id: string) => {
-    const target = document.getElementById(id);
-    if (target) {
-      target.scrollIntoView({ behavior: "smooth", block: "start" });
-    } else if (id === "hero") {
-      window.scrollTo({ top: 0, behavior: "smooth" });
+    if (id === "hero") {
+      scrollToTarget(0);
+    } else {
+      scrollToTarget(`#${id}`);
     }
   };
 
@@ -67,7 +77,7 @@ export default function Footer() {
         <div className={styles.grid}>
           {/* Column 1: Brand */}
           <div ref={addToRefs} className={styles.column}>
-            <h3 className={styles.brandName}>IMPOO Digital Studio</h3>
+            <h3 className={styles.brandName}>{studioName}</h3>
             <p className={styles.statement}>
               Capturing timeless photographs and cinematic wedding films that preserve every emotion for generations.
             </p>
@@ -90,13 +100,19 @@ export default function Footer() {
             <h4 className={styles.columnTitle}>Contact</h4>
             <div className={styles.contactDetails}>
               <p>Ravikumar Aradhya</p>
-              <p><a href="tel:+919739747628" className={styles.phoneLink}>+91 9739747628</a></p>
+              <p><a href={telHref} className={styles.phoneLink}>{phone}</a></p>
               <p className={styles.address}>
-                N.G Complex<br />
-                Belaganahalli Road<br />
-                Opposite Police Station<br />
-                Heggadadevanakote<br />
-                Karnataka – 571114
+                {studioSettings?.address ? (
+                  studioSettings.address
+                ) : (
+                  <>
+                    N.G Complex<br />
+                    Belaganahalli Road<br />
+                    Opposite Police Station<br />
+                    Heggadadevanakote<br />
+                    Karnataka – 571114
+                  </>
+                )}
               </p>
             </div>
           </div>
@@ -111,7 +127,7 @@ export default function Footer() {
                 </a>
               </li>
               <li>
-                <a href="https://wa.me/919739747628" target="_blank" rel="noopener noreferrer" className={styles.socialLink}>
+                <a href={waHref} target="_blank" rel="noopener noreferrer" className={styles.socialLink}>
                   WhatsApp
                 </a>
               </li>

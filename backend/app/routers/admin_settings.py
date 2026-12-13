@@ -26,8 +26,8 @@ def get_studio_settings(
     if not settings_obj:
         # Fallback creation if seed script was not run
         settings_obj = StudioSettings(
-            studio_name="IMPO Digital Studio",
-            phone="+91 98765 43210",
+            studio_name="IMPOO Digital Studio",
+            phone="+91 9739747628",
             email="contact@impodigitalstudio.com",
             address="N.G Complex, Belaganahalli Road, Opposite Police Station, Heggadadevanakote, Karnataka – 571114",
         )

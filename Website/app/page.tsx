@@ -8,7 +8,7 @@ import ContactSection from "./components/ContactSection";
 import Footer from "./components/Footer";
 import SmoothScroll from "./components/SmoothScroll";
 import Preloader from "./components/Preloader";
-import FrameAnimationBackground from "./components/FrameAnimationBackground";
+import FramesLoopSection from "./components/FramesLoopSection";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://impodigitalstudio.com";
 
@@ -206,9 +206,18 @@ const jsonLd = {
 
 import TwistingRibbon from "@/components/lightswind/twisting-ribbon";
 import { ScrollRevealText } from "@/components/animate-ui/components/ScrollRevealText";
-import { PageTransition } from "@/components/animate-ui/components/PageTransition";
+import { getPublicStudioSettings, type PublicStudioSettings } from "@/lib/api";
 
-export default function Home() {
+export const dynamic = "force-dynamic";
+
+export default async function Home() {
+  let studioSettings: PublicStudioSettings | null = null;
+  try {
+    studioSettings = await getPublicStudioSettings();
+  } catch {
+    studioSettings = null;
+  }
+
   return (
     <>
       {/* Schema.org LocalBusiness / PhotographyBusiness JSON-LD Structured Data */}
@@ -217,8 +226,6 @@ export default function Home() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
       <Preloader />
-      {/* Sequential Image Frame Animation Hero Background at zIndex 0 (24 FPS) */}
-      <FrameAnimationBackground fps={24} />
 
       {/* Homepage Content Wrapper at zIndex 10 */}
       <div style={{ position: "relative", zIndex: 10 }}>
@@ -226,13 +233,14 @@ export default function Home() {
         <Navbar />
         <main>
           <HeroSection />
+          <FramesLoopSection />
           <AboutSection />
           
           {/* Aesthetic Transition Ribbon Section */}
           <section className="relative w-full h-[40vh] md:h-[50vh] bg-[#FAF8F5] overflow-hidden flex items-center justify-center">
             <div className="absolute inset-0 z-0">
               <TwistingRibbon
-                segments={400}
+                segments={140}
                 waveSpeed={0.015}
                 waveAmplitude={1.2}
                 twistCycles={5}
@@ -264,9 +272,9 @@ export default function Home() {
 
           <PortfolioSection />
           <ServicesSection />
-          <ContactSection />
+          <ContactSection studioSettings={studioSettings} />
         </main>
-        <Footer />
+        <Footer studioSettings={studioSettings} />
       </div>
     </>
   );

@@ -211,7 +211,7 @@ export function WaveGridBackground({
     const getSize = () => ({
       width: container.clientWidth || 1,
       height: container.clientHeight || 1,
-      pixelRatio: Math.min(window.devicePixelRatio, 2),
+      pixelRatio: Math.min(window.devicePixelRatio || 1, 1.5),
     });
     let size = getSize();
 
@@ -429,9 +429,8 @@ export function WaveGridBackground({
     };
 
     const instancedMesh = new THREE.InstancedMesh(geometry, material, count);
-    instancedMesh.customDepthMaterial = depthMaterial;
-    instancedMesh.castShadow = true;
-    instancedMesh.receiveShadow = true;
+    instancedMesh.castShadow = false;
+    instancedMesh.receiveShadow = false;
     scene.add(instancedMesh);
 
     const dummy = new THREE.Object3D();
@@ -452,22 +451,22 @@ export function WaveGridBackground({
     offsetAttribute.needsUpdate = true;
 
     // ── Renderer + post-processing ─────────────────────────────────────────
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.95;
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFShadowMap;
+    renderer.shadowMap.enabled = false;
     renderer.setClearColor("#ffffff"); // Ensure clear color is white if requested
     renderer.setSize(size.width, size.height);
     renderer.setPixelRatio(size.pixelRatio);
 
-    const composer = new EffectComposer(renderer);
-    composer.addPass(new RenderPass(scene, camera));
-    const vignettePass = new ShaderPass(VIGNETTE_RGB_SHIFT_SHADER);
-    if (vignette) composer.addPass(vignettePass);
-    composer.addPass(new OutputPass());
-    composer.setSize(size.width, size.height);
-    composer.setPixelRatio(size.pixelRatio);
+    const composer = vignette ? new EffectComposer(renderer) : null;
+    if (composer) {
+      composer.addPass(new RenderPass(scene, camera));
+      composer.addPass(new ShaderPass(VIGNETTE_RGB_SHIFT_SHADER));
+      composer.addPass(new OutputPass());
+      composer.setSize(size.width, size.height);
+      composer.setPixelRatio(size.pixelRatio);
+    }
 
     // ── Resize ──────────────────────────────────────────────────────────────
     const applySize = () => {
@@ -478,17 +477,23 @@ export function WaveGridBackground({
       positionCamera(lerpedMouse.x, lerpedMouse.y);
       renderer.setSize(size.width, size.height);
       renderer.setPixelRatio(size.pixelRatio);
-      composer.setSize(size.width, size.height);
-      composer.setPixelRatio(size.pixelRatio);
+      if (composer) {
+        composer.setSize(size.width, size.height);
+        composer.setPixelRatio(size.pixelRatio);
+      }
     };
     const resizeObserver = new ResizeObserver(applySize);
     resizeObserver.observe(container);
     window.addEventListener("resize", applySize);
 
-    // ── Animation loop ─────────────────────────────────────────────────────
+    // ── Animation loop (paused when off-screen or tab hidden) ──────────────
     const clock = new THREE.Clock();
-    renderer.setAnimationLoop(() => {
-      const delta = clock.getDelta();
+    const cachedBgColor = new THREE.Color(colorBase);
+    let isVisible = true;
+    let isRunning = false;
+
+    const renderFrame = () => {
+      const delta = Math.min(clock.getDelta(), 0.05);
       const p = propsRef.current;
 
       // Reflect live prop changes into the shader uniforms.
@@ -500,18 +505,54 @@ export function WaveGridBackground({
       trailUniforms.uMaxHeight.value = p.waveMaxHeight;
       colorUniforms.uColorBase.value.set(p.colorBase);
       colorUniforms.uColorHigh.value.set(p.colorHigh);
-      scene.background = new THREE.Color(p.colorBase); // We keep it exactly the base color, not multiplied
+      cachedBgColor.set(p.colorBase);
+      scene.background = cachedBgColor;
 
       updateTrail(delta);
       lerpedMouse.x += (mouse.x - lerpedMouse.x) * 0.04;
       lerpedMouse.y += (mouse.y - lerpedMouse.y) * 0.04;
       positionCamera(lerpedMouse.x, lerpedMouse.y);
-      composer.render();
-    });
+      if (composer) {
+        composer.render();
+      } else {
+        renderer.render(scene, camera);
+      }
+    };
+
+    const syncLoop = () => {
+      const shouldRun = isVisible && !document.hidden;
+      if (shouldRun && !isRunning) {
+        isRunning = true;
+        clock.getDelta();
+        renderer.setAnimationLoop(renderFrame);
+      } else if (!shouldRun && isRunning) {
+        isRunning = false;
+        renderer.setAnimationLoop(null);
+      }
+    };
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        isVisible = entries[0]?.isIntersecting ?? true;
+        syncLoop();
+      },
+      { rootMargin: "200px" }
+    );
+    io.observe(container);
+
+    const onVisibilityChange = () => syncLoop();
+    document.addEventListener("visibilitychange", onVisibilityChange);
+
+    // Render one initial frame and start if visible
+    renderFrame();
+    syncLoop();
 
     // ── Cleanup ──────────────────────────────────────────────────────────────
     return () => {
+      isRunning = false;
       renderer.setAnimationLoop(null);
+      io.disconnect();
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       window.removeEventListener("resize", applySize);
       canvas.removeEventListener("pointermove", onPointerMove);
       canvas.removeEventListener("pointerleave", onPointerLeave);
@@ -523,7 +564,7 @@ export function WaveGridBackground({
       rayPlane.geometry.dispose();
       (rayPlane.material as THREE.Material).dispose();
       trailTexture.dispose();
-      composer.dispose();
+      composer?.dispose();
       renderer.dispose();
     };
     // Scene is built once; live values flow through propsRef. Rebuild only when

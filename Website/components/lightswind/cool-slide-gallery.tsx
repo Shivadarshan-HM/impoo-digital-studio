@@ -228,6 +228,31 @@ const CoolSlideGallery: React.FC<CoolSlideGalleryProps> = ({
   const isDragging = useRef(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const isInView = useInView(containerRef, { margin: "200px" });
+  const [containerWidth, setContainerWidth] = useState<number>(0);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const updateWidth = () => {
+      setContainerWidth(el.clientWidth);
+    };
+    updateWidth();
+    const ro = new ResizeObserver(updateWidth);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const effectiveCardWidth =
+    containerWidth > 0 && containerWidth < cardWidth + 48
+      ? Math.max(220, containerWidth - 56)
+      : cardWidth;
+  const effectiveCardHeight = Math.round(
+    effectiveCardWidth * (cardHeight / cardWidth)
+  );
+  const effectiveStepGap =
+    containerWidth > 0 && containerWidth < 640
+      ? Math.min(gap * 30, effectiveCardWidth * 0.72)
+      : gap * 30;
 
   // ── Locking ──────────────────────────────────────────────────────────────
   const lock = useCallback(() => {
@@ -367,7 +392,7 @@ const CoolSlideGallery: React.FC<CoolSlideGalleryProps> = ({
           const visible = ax <= maxVisible;
           const isActive = rel === 0;
           const sc = Math.max(0.3, 1 - ax * scaleStep);
-          const tx = rel * (gap * 30);
+          const tx = rel * effectiveStepGap;
           const tz = -ax * depth;
           const ry = -rel * tilt;
           const rz = rel * sideTilt;
@@ -379,8 +404,8 @@ const CoolSlideGallery: React.FC<CoolSlideGalleryProps> = ({
                 position: "absolute",
                 left: "50%",
                 top: "50%",
-                width: cardWidth,
-                height: cardHeight,
+                width: effectiveCardWidth,
+                height: effectiveCardHeight,
                 borderRadius: effectiveRadius,
                 overflow: "hidden",
                 transformStyle: "preserve-3d",

@@ -16,9 +16,10 @@ import { logoutAdmin } from "@/lib/api";
 
 interface TopbarProps {
   onOpenMobileMenu: () => void;
+  adminEmail?: string | null;
 }
 
-export function Topbar({ onOpenMobileMenu }: TopbarProps) {
+export function Topbar({ onOpenMobileMenu, adminEmail }: TopbarProps) {
   const pathname = usePathname();
   const router = useRouter();
 
@@ -87,11 +88,12 @@ export function Topbar({ onOpenMobileMenu }: TopbarProps) {
         <Button
           variant="ghost"
           size="icon"
+          onClick={() => router.push("/leads")}
           className="relative text-muted-foreground hover:text-foreground h-9 w-9 rounded-full"
-          aria-label="Notifications"
+          aria-label="View client inquiries"
+          title="View Client Inquiries"
         >
           <Bell className="h-4 w-4" />
-          <span className="absolute top-2 right-2 h-2 w-2 rounded-full bg-gold-400 animate-pulse" />
         </Button>
 
         <div className="h-4 w-px bg-border/80 hidden sm:block" />
@@ -118,7 +120,7 @@ export function Topbar({ onOpenMobileMenu }: TopbarProps) {
             <div className="px-3 py-2 border-b border-border/60">
               <p className="text-xs font-semibold text-foreground">Ravikumar Aradhya</p>
               <p className="text-[0.7rem] text-muted-foreground font-mono">
-                admin@impodigitalstudio.com
+                {adminEmail || "admin@impodigitalstudio.com"}
               </p>
             </div>
 

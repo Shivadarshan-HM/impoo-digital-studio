@@ -109,7 +109,7 @@ export interface ThreeDBendCarouselRef {
   next: () => void;
   prev: () => void;
   goTo: (index: number) => void;
-  setProgress: (progress: number) => void;
+  setProgress: (progress: number, immediate?: boolean) => void;
   togglePlay: () => void;
   getActiveIndex: () => number;
 }
@@ -187,7 +187,7 @@ export const ThreeDBendCarousel = forwardRef<
       depth = 400,
       curveDirection = "concave",
       orientation = "vertical",
-      height = 620,
+      height,
       width = "100%",
       damping = 0.085,
       momentumFactor = 120,
@@ -246,8 +246,23 @@ export const ThreeDBendCarousel = forwardRef<
     const step = itemDimension + gap;
 
     const containerRef = useRef<HTMLDivElement>(null);
+    const containerDimRef = useRef<number>(isVertical ? 600 : 900);
     const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
     const glareRefs = useRef<(HTMLDivElement | null)[]>([]);
+
+    useEffect(() => {
+      const el = containerRef.current;
+      if (!el) return;
+      const updateDim = () => {
+        containerDimRef.current = isVertical
+          ? el.clientHeight || 600
+          : el.clientWidth || 900;
+      };
+      updateDim();
+      const ro = new ResizeObserver(updateDim);
+      ro.observe(el);
+      return () => ro.disconnect();
+    }, [isVertical]);
 
     // Continuous physics state stored in refs to prevent React re-renders on every frame (ensures silky 60-120fps)
     const currentOffsetRef = useRef<number>(0);
@@ -275,9 +290,7 @@ export const ThreeDBendCarousel = forwardRef<
     const updateTransforms = useCallback(() => {
       if (!containerRef.current || count === 0) return;
 
-      const containerDim = isVertical
-        ? containerRef.current.clientHeight || 600
-        : containerRef.current.clientWidth || 900;
+      const containerDim = containerDimRef.current;
 
       const centerOffset = containerDim / 2;
       const currentOffset = currentOffsetRef.current;
@@ -479,16 +492,22 @@ export const ThreeDBendCarousel = forwardRef<
         next,
         prev,
         goTo,
-        setProgress: (progress: number) => {
+        setProgress: (progress: number, immediate = false) => {
           if (count === 0) return;
           const maxOffset = (count - 1) * step;
-          targetOffsetRef.current = progress * maxOffset;
-          wakeRaf();
+          const nextOffset = progress * maxOffset;
+          targetOffsetRef.current = nextOffset;
+          if (immediate) {
+            currentOffsetRef.current = nextOffset;
+            updateTransforms();
+          } else {
+            wakeRaf();
+          }
         },
         togglePlay: () => setIsPlaying((p) => !p),
         getActiveIndex: () => activeIndexRef.current,
       }),
-      [next, prev, goTo, count, step, wakeRaf]
+      [next, prev, goTo, count, step, wakeRaf, updateTransforms]
     );
 
     // Mouse & Touch Drag Interaction
@@ -690,13 +709,16 @@ export const ThreeDBendCarousel = forwardRef<
       return () => {
         observer.disconnect();
         if (rafIdRef.current) cancelAnimationFrame(rafIdRef.current);
+        if (wheelDebounceTimerRef.current) clearTimeout(wheelDebounceTimerRef.current);
       };
     }, [updateTransforms]);
+
+    const isInteractive = enableDrag || enableWheel;
 
     return (
       <div
         ref={containerRef}
-        tabIndex={0}
+        tabIndex={enableKeyboard ? 0 : undefined}
         onMouseEnter={() => {
           isHoveringRef.current = true;
         }}
@@ -708,12 +730,12 @@ export const ThreeDBendCarousel = forwardRef<
         className={cn(
           "relative overflow-hidden select-none outline-none group",
           "flex items-center justify-center",
-          "cursor-grab active:cursor-grabbing",
+          enableDrag ? "cursor-grab active:cursor-grabbing" : "cursor-default",
           className
         )}
         style={{
           width,
-          height,
+          ...(height !== undefined ? { height } : {}),
           perspective: `${perspective}px`,
           perspectiveOrigin: "50% 50%",
         }}
@@ -741,8 +763,10 @@ export const ThreeDBendCarousel = forwardRef<
                   if (isCenter) {
                     item.onClick?.();
                     onItemClick?.(item, index);
-                  } else {
+                  } else if (isInteractive) {
                     goTo(index);
+                  } else {
+                    onItemClick?.(item, index);
                   }
                 }}
                 className={cn(
@@ -750,7 +774,7 @@ export const ThreeDBendCarousel = forwardRef<
                   "shadow-2xl shadow-black/25 dark:shadow-black/75",
                   "border border-zinc-200/80 dark:border-zinc-800/80",
                   "bg-zinc-100 dark:bg-zinc-900",
-                  "pointer-events-auto cursor-pointer",
+                  isInteractive || item.onClick || onItemClick ? "pointer-events-auto cursor-pointer" : "pointer-events-auto",
                   "transition-shadow duration-300",
                   isCenter && "ring-1 ring-white/20 shadow-black/40 dark:shadow-black/90",
                   cardClassName
@@ -771,7 +795,8 @@ export const ThreeDBendCarousel = forwardRef<
                       src={item.image}
                       alt={item.title || `Slide ${index + 1}`}
                       className="absolute inset-0 w-full h-full object-cover pointer-events-none select-none"
-                      loading="lazy"
+                      loading="eager"
+                      decoding="async"
                     />
 
                     {/* Ambient vignette shadow gradient */}

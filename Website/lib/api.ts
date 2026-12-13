@@ -47,6 +47,13 @@ export interface LeadResponse {
   created_at: string;
 }
 
+export interface PublicStudioSettings {
+  studio_name: string;
+  phone: string;
+  email: string;
+  address: string;
+}
+
 // ==============================================================================
 // PUBLIC SITE API FUNCTIONS
 // ==============================================================================
@@ -123,4 +130,20 @@ export async function submitLead(payload: LeadPayload): Promise<LeadResponse> {
   }
 
   return data as LeadResponse;
+}
+
+/**
+ * Fetch public studio contact & branding settings
+ */
+export async function getPublicStudioSettings(): Promise<PublicStudioSettings> {
+  const url = `${API_BASE_URL}/public/settings`;
+  const response = await fetch(url, {
+    cache: "no-store",
+  });
+
+  if (!response.ok) {
+    throw new Error(`Failed to fetch studio settings: ${response.statusText}`);
+  }
+
+  return response.json();
 }

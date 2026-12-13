@@ -4,16 +4,16 @@ import { useState, useRef, useEffect } from "react";
 import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  FolderTree,
   Plus,
   Pencil,
   Trash2,
   Upload,
   ArrowUp,
   ArrowDown,
-  Sparkles,
   Image as ImageIcon,
   FolderPlus,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 
 import { Card, CardContent } from "@/components/ui/card";
@@ -32,6 +32,7 @@ import {
   uploadImage,
   Category,
 } from "@/lib/api";
+import { getErrorMessage } from "@/lib/utils";
 
 export default function CategoriesPage() {
 
@@ -60,10 +61,10 @@ export default function CategoriesPage() {
     try {
       const data = await getCategories();
       setCategories(data);
-    } catch (err: any) {
+    } catch (err: unknown) {
       toast({
         title: "Error Loading Categories",
-        description: err.message || "Failed to fetch portfolio categories.",
+        description: getErrorMessage(err, "Failed to fetch portfolio categories."),
         variant: "error",
       });
     } finally {
@@ -173,10 +174,10 @@ export default function CategoriesPage() {
 
       setIsDialogOpen(false);
       setSelectedCoverFile(null);
-    } catch (err: any) {
+    } catch (err: unknown) {
       toast({
         title: "Action Failed",
-        description: err.message || "Failed to save category.",
+        description: getErrorMessage(err, "Failed to save category."),
         variant: "error",
       });
     } finally {
@@ -198,10 +199,10 @@ export default function CategoriesPage() {
         description: `Category "${catName}" has been deleted.`,
         variant: "info",
       });
-    } catch (err: any) {
+    } catch (err: unknown) {
       toast({
         title: "Delete Failed",
-        description: err.message || "Failed to delete category.",
+        description: getErrorMessage(err, "Failed to delete category."),
         variant: "error",
       });
     } finally {
@@ -245,13 +246,37 @@ export default function CategoriesPage() {
         description: `Reordered category "${temp.name}".`,
         variant: "success",
       });
-    } catch (err: any) {
+    } catch (err: unknown) {
       toast({
         title: "Reorder Failed",
-        description: err.message || "Failed to sync category order.",
+        description: getErrorMessage(err, "Failed to sync category order."),
         variant: "error",
       });
       fetchCategoriesList();
+    }
+  };
+
+  // Toggle Publish Status
+  const handleTogglePublish = async (category: Category) => {
+    const nextPublished = !category.is_published;
+    try {
+      const updated = await updateCategory(category.id, {
+        is_published: nextPublished,
+      });
+      setCategories((prev) =>
+        prev.map((c) => (c.id === updated.id ? updated : c))
+      );
+      toast({
+        title: nextPublished ? "Category Published" : "Category Hidden",
+        description: `"${category.name}" is now ${nextPublished ? "visible on the website" : "hidden from the website"}.`,
+        variant: "success",
+      });
+    } catch (err: unknown) {
+      toast({
+        title: "Update Failed",
+        description: getErrorMessage(err, "Failed to update category visibility."),
+        variant: "error",
+      });
     }
   };
 
@@ -391,8 +416,26 @@ export default function CategoriesPage() {
                         </Button>
                       </div>
 
-                      {/* Edit / Delete Buttons */}
+                      {/* Edit / Visibility / Delete Buttons */}
                       <div className="flex items-center gap-2">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleTogglePublish(category)}
+                          className={`h-8 text-xs ${
+                            category.is_published
+                              ? "text-emerald-400 hover:text-emerald-300 hover:bg-emerald-500/10"
+                              : "text-muted-foreground hover:text-foreground hover:bg-white/5"
+                          }`}
+                          title={category.is_published ? "Hide from public site" : "Publish to public site"}
+                        >
+                          {category.is_published ? (
+                            <Eye className="h-3.5 w-3.5 mr-1" />
+                          ) : (
+                            <EyeOff className="h-3.5 w-3.5 mr-1" />
+                          )}
+                          {category.is_published ? "Live" : "Hidden"}
+                        </Button>
                         <Button
                           variant="outline"
                           size="sm"

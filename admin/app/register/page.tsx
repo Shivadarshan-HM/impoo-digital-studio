@@ -3,13 +3,14 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Lock, Mail, Camera, ArrowRight, AlertCircle, CheckCircle2, UserPlus } from "lucide-react";
+import { Lock, Mail, Camera, ArrowRight, AlertCircle, UserPlus } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { getRegisterStatus, registerAdmin } from "@/lib/api";
+import { getErrorMessage } from "@/lib/utils";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -36,10 +37,10 @@ export default function RegisterPage() {
           router.push("/login");
           return;
         }
-      } catch (err: any) {
+      } catch (err: unknown) {
         toast({
           title: "Registration Check Failed",
-          description: err.message || "Failed to verify registration status.",
+          description: getErrorMessage(err, "Failed to verify registration status."),
           variant: "error",
         });
         router.push("/login");
@@ -79,12 +80,13 @@ export default function RegisterPage() {
 
       // Redirect to login page for explicit authentication step
       router.push("/login");
-    } catch (err: any) {
-      const errMsg = err.message || "Failed to create admin account.";
+    } catch (err: unknown) {
+      const errMsg = getErrorMessage(err, "Failed to create admin account.");
       setError(errMsg);
 
       // If registration was closed server-side, redirect to login after toast
-      if (err.status === 403 || errMsg.includes("closed")) {
+      const status = (err as { status?: number })?.status;
+      if (status === 403 || errMsg.includes("closed")) {
         toast({
           title: "Registration Closed",
           description: "An admin account already exists.",

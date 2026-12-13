@@ -22,3 +22,12 @@ class StudioSettingsResponse(StudioSettingsBase):
     updated_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class PublicStudioSettingsResponse(BaseModel):
+    studio_name: str
+    phone: str
+    email: str
+    address: str
+
+    model_config = ConfigDict(from_attributes=True)

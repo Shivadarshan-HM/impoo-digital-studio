@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Button } from "@/components/ui/button";
 import { loginAdmin, getRegisterStatus } from "@/lib/api";
+import { getErrorMessage } from "@/lib/utils";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -40,8 +41,8 @@ export default function LoginPage() {
     try {
       await loginAdmin(email, password);
       router.push("/dashboard");
-    } catch (err: any) {
-      setError(err.message || "Failed to authenticate. Please check your credentials.");
+    } catch (err: unknown) {
+      setError(getErrorMessage(err, "Failed to authenticate. Please check your credentials."));
     } finally {
       setLoading(false);
     }

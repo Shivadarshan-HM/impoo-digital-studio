@@ -9,6 +9,7 @@
     "lint": "next lint"
   },
   "dependencies": {
+    "@eslint/eslintrc": "3.3.7",
     "@types/three": "^0.186.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
@@ -17,7 +18,7 @@
     "lenis": "^1.1.20",
     "lightswind": "^3.2.5",
     "lucide-react": "^0.475.0",
-    "next": "^15.1.7",
+    "next": "15.5.29",
     "ogl": "^1.0.11",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
@@ -30,7 +31,7 @@
     "@types/react": "^19.0.10",
     "@types/react-dom": "^19.0.4",
     "eslint": "^9.20.1",
-    "eslint-config-next": "^15.1.7",
+    "eslint-config-next": "15.5.29",
     "tailwindcss": "^4.0.0",
     "typescript": "^5.7.3"
   }

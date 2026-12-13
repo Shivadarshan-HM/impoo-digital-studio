@@ -11,6 +11,7 @@ from app.models.photo import Photo
 
 from app.schemas.photo import (
     PhotoCreate,
+    PhotoUpdate,
     PhotoReorderRequest,
     PhotoResponse,
 )
@@ -54,8 +55,10 @@ def create_photo(
             detail=f"Category with id {payload.category_id} not found",
         )
 
+    should_be_cover = payload.is_cover or not category.cover_image_url
+
     # If this is marked as cover photo, unset any existing cover photos for this category
-    if payload.is_cover:
+    if should_be_cover:
         db.query(Photo).filter(
             Photo.category_id == payload.category_id, Photo.is_cover.is_(True)
         ).update({"is_cover": False})
@@ -64,17 +67,14 @@ def create_photo(
         category_id=payload.category_id,
         image_url=payload.image_url,
         display_order=payload.display_order,
-        is_cover=payload.is_cover,
+        is_cover=should_be_cover,
         is_published=payload.is_published,
     )
     db.add(photo)
+    if should_be_cover:
+        category.cover_image_url = payload.image_url
     db.commit()
     db.refresh(photo)
-
-    # Update category cover_image_url if set as cover or if category cover_image_url is empty
-    if payload.is_cover or not category.cover_image_url:
-        category.cover_image_url = payload.image_url
-        db.commit()
 
     return photo
 
@@ -99,16 +99,22 @@ def delete_photo(
     category_id = photo.category_id
     was_cover = photo.is_cover
 
-    if photo.image_url:
-        delete_cloudinary_image(photo.image_url)
+    image_url_to_delete = photo.image_url
 
     db.delete(photo)
     db.commit()
 
+    if image_url_to_delete:
+        delete_cloudinary_image(image_url_to_delete)
 
-    # If deleted photo was cover, auto-promote another remaining photo in the category
+    # If deleted photo was cover, auto-promote another remaining photo (preferring published)
     if was_cover:
         next_cover = (
+            db.query(Photo)
+            .filter(Photo.category_id == category_id, Photo.is_published.is_(True))
+            .order_by(Photo.display_order.asc(), Photo.created_at.desc())
+            .first()
+        ) or (
             db.query(Photo)
             .filter(Photo.category_id == category_id)
             .order_by(Photo.display_order.asc(), Photo.created_at.desc())
@@ -179,3 +185,31 @@ def reorder_photos(
         )
     db.commit()
     return {"message": "Photo order updated successfully"}
+
+
+@router.patch(
+    "/{photo_id}",
+    response_model=PhotoResponse,
+    summary="Update Photo Metadata (e.g. Publish Status)",
+)
+def update_photo(
+    photo_id: int,
+    payload: PhotoUpdate,
+    db: Session = Depends(get_db),
+    current_admin: Admin = Depends(get_current_admin),
+):
+    photo = db.query(Photo).filter(Photo.id == photo_id).first()
+    if not photo:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Photo with id {photo_id} not found",
+        )
+
+    update_data = payload.model_dump(exclude_unset=True)
+    for field, value in update_data.items():
+        if value is not None:
+            setattr(photo, field, value)
+
+    db.commit()
+    db.refresh(photo)
+    return photo

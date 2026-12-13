@@ -1,9 +1,14 @@
 import type { Metadata } from "next";
-import { Inter, Cormorant, Bebas_Neue, Cormorant_Garamond, Manrope, JetBrains_Mono, Alex_Brush } from "next/font/google";
+import { Inter, Cormorant, Bebas_Neue, Cormorant_Garamond, Manrope, JetBrains_Mono, Alex_Brush, Cinzel } from "next/font/google";
 import "./globals.css";
-import "./components/GlareHover.css";
-import "./components/SpecularButton.css";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
+
+const cinzel = Cinzel({
+  variable: "--font-brand",
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  display: "swap",
+});
 
 const inter = Inter({
   variable: "--font-inter",
@@ -135,7 +140,7 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${inter.variable} ${cormorant.variable} ${bebasNeue.variable} ${cormorantGaramond.variable} ${alexBrush.variable} ${manrope.variable} ${jetbrainsMono.variable} h-full antialiased`}
+      className={`${inter.variable} ${cormorant.variable} ${bebasNeue.variable} ${cormorantGaramond.variable} ${alexBrush.variable} ${manrope.variable} ${jetbrainsMono.variable} ${cinzel.variable} h-full antialiased`}
     >
       <body suppressHydrationWarning className="min-h-full bg-[#090909] text-[#F5F2EB]">
         <ErrorBoundary>

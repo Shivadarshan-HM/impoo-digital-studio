@@ -11,10 +11,8 @@ import {
   ArrowLeft,
   ArrowRight,
   Eye,
+  EyeOff,
   X,
-  CheckCircle2,
-  Sparkles,
-  FolderTree,
 } from "lucide-react";
 
 import { Card, CardContent } from "@/components/ui/card";
@@ -31,11 +29,13 @@ import {
   createPhoto,
   deletePhoto,
   setCoverPhoto,
+  updatePhoto,
   reorderPhotos,
   uploadImage,
   Photo,
   Category,
 } from "@/lib/api";
+import { getErrorMessage } from "@/lib/utils";
 
 
 export default function PhotosPage() {
@@ -67,10 +67,10 @@ export default function PhotosPage() {
         if (cats.length > 0) {
           setSelectedCategoryId(cats[0].id);
         }
-      } catch (err: any) {
+      } catch (err: unknown) {
         toast({
           title: "Error Loading Categories",
-          description: err.message || "Failed to load categories.",
+          description: getErrorMessage(err, "Failed to load categories."),
           variant: "error",
         });
       }
@@ -88,10 +88,10 @@ export default function PhotosPage() {
       try {
         const data = await getPhotos(selectedCategoryId);
         setPhotos(data);
-      } catch (err: any) {
+      } catch (err: unknown) {
         toast({
           title: "Error Loading Photos",
-          description: err.message || "Failed to fetch photos.",
+          description: getErrorMessage(err, "Failed to fetch photos."),
           variant: "error",
         });
       } finally {
@@ -168,10 +168,10 @@ export default function PhotosPage() {
 
       setUploadFiles([]);
       setIsUploadOpen(false);
-    } catch (err: any) {
+    } catch (err: unknown) {
       toast({
         title: "Upload Failed",
-        description: err.message || "Failed to save photos.",
+        description: getErrorMessage(err, "Failed to save photos."),
         variant: "error",
       });
     } finally {
@@ -195,10 +195,30 @@ export default function PhotosPage() {
         description: `Set photo #${photo.id} as cover for "${selectedCategory?.name}".`,
         variant: "success",
       });
-    } catch (err: any) {
+    } catch (err: unknown) {
       toast({
         title: "Cover Update Failed",
-        description: err.message || "Failed to set cover photo.",
+        description: getErrorMessage(err, "Failed to set cover photo."),
+        variant: "error",
+      });
+    }
+  };
+
+  // Toggle Photo Visibility
+  const handleTogglePhotoPublish = async (photo: Photo) => {
+    const nextPublished = !photo.is_published;
+    try {
+      const updated = await updatePhoto(photo.id, { is_published: nextPublished });
+      setPhotos((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
+      toast({
+        title: nextPublished ? "Photo Published" : "Photo Hidden",
+        description: `Photo #${photo.id} is now ${nextPublished ? "visible" : "hidden"}.`,
+        variant: "success",
+      });
+    } catch (err: unknown) {
+      toast({
+        title: "Update Failed",
+        description: getErrorMessage(err, "Failed to update photo visibility."),
         variant: "error",
       });
     }
@@ -218,10 +238,10 @@ export default function PhotosPage() {
         description: "Photo record removed from gallery.",
         variant: "info",
       });
-    } catch (err: any) {
+    } catch (err: unknown) {
       toast({
         title: "Delete Failed",
-        description: err.message || "Failed to delete photo.",
+        description: getErrorMessage(err, "Failed to delete photo."),
         variant: "error",
       });
     } finally {
@@ -262,10 +282,10 @@ export default function PhotosPage() {
         description: "Photo display order synced.",
         variant: "success",
       });
-    } catch (err: any) {
+    } catch (err: unknown) {
       toast({
         title: "Reorder Failed",
-        description: err.message || "Failed to sync photo order.",
+        description: getErrorMessage(err, "Failed to sync photo order."),
         variant: "error",
       });
       if (selectedCategoryId) {
@@ -332,7 +352,7 @@ export default function PhotosPage() {
           <Camera className="h-10 w-10 mx-auto text-gold-400/60 mb-3" />
           <h3 className="text-base font-medium text-foreground">No Photos in Category</h3>
           <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">
-            Upload photos to "{selectedCategory?.name || "Selected Category"}" to build your portfolio.
+            Upload photos to &quot;{selectedCategory?.name || "Selected Category"}&quot; to build your portfolio.
           </p>
           <Button
             onClick={() => setIsUploadOpen(true)}
@@ -416,11 +436,30 @@ export default function PhotosPage() {
                     </div>
                   </div>
 
-                  {/* Reorder Buttons Footer */}
+                  {/* Reorder & Visibility Footer */}
                   <CardContent className="p-2.5 flex items-center justify-between bg-card/80 border-t border-border/60">
-                    <span className="text-[0.7rem] font-mono text-muted-foreground">
-                      ID #{photo.id}
-                    </span>
+                    <div className="flex items-center gap-2">
+                      <span className="text-[0.7rem] font-mono text-muted-foreground">
+                        #{photo.id}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleTogglePhotoPublish(photo)}
+                        className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[0.65rem] font-mono transition-colors ${
+                          photo.is_published
+                            ? "text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20"
+                            : "text-muted-foreground bg-white/5 hover:bg-white/10"
+                        }`}
+                        title={photo.is_published ? "Hide from public site" : "Publish to public site"}
+                      >
+                        {photo.is_published ? (
+                          <Eye className="h-3 w-3" />
+                        ) : (
+                          <EyeOff className="h-3 w-3" />
+                        )}
+                        {photo.is_published ? "Live" : "Hidden"}
+                      </button>
+                    </div>
                     <div className="flex items-center gap-1">
                       <Button
                         variant="ghost"

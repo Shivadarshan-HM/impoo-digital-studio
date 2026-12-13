@@ -25,12 +25,23 @@ from app.routers import (
 
 logger = logging.getLogger("uvicorn.error")
 
-# Simple In-Memory Rate Limiter for sensitive endpoints (/api/v1/auth/login, /api/v1/public/leads)
+# Simple In-Memory Rate Limiter for sensitive endpoints
 RATE_LIMIT_RULES: Dict[str, tuple] = {
-    "/api/v1/auth/login": (5, 60),    # 5 attempts per 60s
-    "/api/v1/public/leads": (10, 60), # 10 requests per 60s
+    "/api/v1/auth/login": (5, 60),            # 5 attempts per 60s
+    "/api/v1/auth/register": (5, 60),         # 5 attempts per 60s
+    "/api/v1/auth/change-password": (5, 60),  # 5 attempts per 60s
+    "/api/v1/public/leads": (10, 60),         # 10 requests per 60s
 }
 request_history: Dict[str, deque] = defaultdict(deque)
+
+
+def _get_client_ip(request: Request) -> str:
+    forwarded_for = request.headers.get("x-forwarded-for")
+    if forwarded_for:
+        first_ip = forwarded_for.split(",")[0].strip()
+        if first_ip:
+            return first_ip
+    return request.client.host if request.client else "127.0.0.1"
 
 
 @asynccontextmanager
@@ -64,7 +75,7 @@ app.add_middleware(
 @app.middleware("http")
 async def security_and_rate_limit_middleware(request: Request, call_next):
     # 1. Rate Limiting for sensitive routes
-    client_ip = request.client.host if request.client else "127.0.0.1"
+    client_ip = _get_client_ip(request)
     path = request.url.path
 
     if path in RATE_LIMIT_RULES:
@@ -89,6 +100,15 @@ async def security_and_rate_limit_middleware(request: Request, call_next):
                 },
             )
         history.append(now)
+
+        # Periodically prune stale empty keys to prevent unbounded memory growth
+        if len(request_history) > 1000:
+            stale_keys = [
+                k for k, dq in request_history.items()
+                if not dq or dq[-1] <= now - 300
+            ]
+            for k in stale_keys:
+                del request_history[k]
 
     # Process Request
     response: Response = await call_next(request)

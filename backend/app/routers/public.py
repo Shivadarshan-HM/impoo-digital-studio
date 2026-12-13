@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 from typing import List
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
@@ -7,9 +8,11 @@ from app.core.database import get_db
 from app.models.category import Category
 from app.models.photo import Photo
 from app.models.lead import Lead, LeadStatusEnum
+from app.models.settings import StudioSettings
 from app.schemas.category import PublicCategoryResponse
 from app.schemas.photo import PhotoResponse
 from app.schemas.lead import LeadCreate, LeadResponse
+from app.schemas.settings import PublicStudioSettingsResponse
 
 router = APIRouter(prefix="/public", tags=["Public Site API"])
 
@@ -155,7 +158,7 @@ def submit_public_lead(
             event_date=payload.event_date,
             message=payload.message,
             status=LeadStatusEnum.new,
-            created_at=func.now(),
+            created_at=datetime.now(timezone.utc),
         )
 
     lead = Lead(
@@ -172,3 +175,20 @@ def submit_public_lead(
     db.refresh(lead)
 
     return lead
+
+
+@router.get(
+    "/settings",
+    response_model=PublicStudioSettingsResponse,
+    summary="Get Public Studio Contact & Branding Settings",
+)
+def get_public_studio_settings(db: Session = Depends(get_db)):
+    settings_obj = db.query(StudioSettings).first()
+    if not settings_obj:
+        return PublicStudioSettingsResponse(
+            studio_name="IMPOO Digital Studio",
+            phone="+91 9739747628",
+            email="contact@impodigitalstudio.com",
+            address="N.G Complex, Belaganahalli Road, Opposite Police Station, Heggadadevanakote, Karnataka – 571114",
+        )
+    return settings_obj

@@ -83,7 +83,7 @@ export default function DashboardPage() {
             <h1 className="text-2xl sm:text-3xl font-light tracking-tight font-serif uppercase text-foreground">
               Studio Overview
             </h1>
-            <Badge variant="gold">Phase 9 Live API</Badge>
+            <Badge variant="gold">Live</Badge>
           </div>
           <p className="text-xs sm:text-sm text-muted-foreground">
             Welcome back, Ravikumar. Here is your studio&apos;s activity &amp; booking overview.

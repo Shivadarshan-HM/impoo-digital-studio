@@ -85,7 +85,8 @@ def create_category(
     db: Session = Depends(get_db),
     current_admin: Admin = Depends(get_current_admin),
 ):
-    slug = payload.slug.strip() if payload.slug and payload.slug.strip() else generate_unique_slug(db, payload.name)
+    slug_source = payload.slug.strip() if payload.slug and payload.slug.strip() else payload.name
+    slug = generate_unique_slug(db, slug_source)
 
     category = Category(
         name=payload.name,
@@ -162,16 +163,22 @@ def delete_category(
             detail=f"Category with id {category_id} not found",
         )
 
+    urls_to_delete = []
     if category.cover_image_url:
-        delete_cloudinary_image(category.cover_image_url)
+        urls_to_delete.append(category.cover_image_url)
 
     photos = db.query(Photo).filter(Photo.category_id == category_id).all()
     for photo in photos:
         if photo.image_url:
-            delete_cloudinary_image(photo.image_url)
+            urls_to_delete.append(photo.image_url)
 
     db.delete(category)
     db.commit()
+
+    # Best-effort Cloudinary cleanup after DB transaction succeeds
+    for image_url in urls_to_delete:
+        delete_cloudinary_image(image_url)
+
     return None
 
 

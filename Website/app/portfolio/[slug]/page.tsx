@@ -306,15 +306,7 @@ const SEO_CATEGORY_DATA: Record<
   },
 };
 
-export async function generateStaticParams() {
-  return [
-    { slug: "wedding" },
-    { slug: "haldi" },
-    { slug: "reception" },
-    { slug: "baby-shoot" },
-    { slug: "awards-recognition" },
-  ];
-}
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({
   params,
@@ -401,50 +393,57 @@ export default async function CategoryPage({
   const slug = resolvedParams.slug;
   const categoryDef = CATEGORY_MAP[slug];
 
-  if (!categoryDef) {
-    notFound();
-  }
-
-  let coverImage = "";
-  let totalPhotoCount = 0;
-  let galleryImages: GalleryImage[] = [];
-  let categoryTitle = categoryDef.title;
-  let categoryDescription = categoryDef.description;
+  let apiCategory: PublicCategory | null = null;
+  let apiPhotos: PublicPhoto[] = [];
 
   try {
     // Attempt dynamic fetch from backend API by slug
-    const [apiCategory, apiPhotos] = await Promise.all([
+    [apiCategory, apiPhotos] = await Promise.all([
       getCategoryBySlug(slug).catch(() => null),
       getCategoryPhotosBySlug(slug).catch(() => []),
     ]);
-
-    if (apiCategory) {
-      categoryTitle = apiCategory.name;
-    }
-
-    if (apiPhotos && apiPhotos.length > 0) {
-      galleryImages = apiPhotos.map((photo, idx) => ({
-        src: photo.image_url,
-        width: 1200,
-        height: 800,
-        alt: getDescriptiveAltText(slug, categoryTitle, idx),
-      }));
-
-      totalPhotoCount = apiCategory ? apiCategory.photo_count : apiPhotos.length;
-      coverImage =
-        apiCategory?.cover_image_url ||
-        apiPhotos.find((p) => p.is_cover)?.image_url ||
-        apiPhotos[0].image_url;
-    } else if (apiCategory && apiCategory.cover_image_url) {
-      coverImage = apiCategory.cover_image_url;
-      totalPhotoCount = apiCategory.photo_count;
-    }
   } catch (err) {
     console.warn(`Backend API fetch for category slug '${slug}' failed:`, err);
   }
 
-  // If no dynamic images fetched from API, fall back gracefully to local filesystem files
-  if (galleryImages.length === 0) {
+  // Only 404 if the slug exists in neither the backend API nor the static fallback map
+  if (!apiCategory && !categoryDef) {
+    notFound();
+  }
+
+  const formattedSlugTitle = slug
+    .split("-")
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(" ");
+
+  let coverImage = "";
+  let totalPhotoCount = 0;
+  let galleryImages: GalleryImage[] = [];
+  const categoryTitle = apiCategory?.name || categoryDef?.title || formattedSlugTitle;
+  const categoryDescription =
+    categoryDef?.description ||
+    `Explore our curated ${categoryTitle} photography collection by IMPOO Digital Studio in Heggadadevanakote (HD Kote) & Mysore, Karnataka.`;
+
+  if (apiPhotos && apiPhotos.length > 0) {
+    galleryImages = apiPhotos.map((photo, idx) => ({
+      src: photo.image_url,
+      width: 1200,
+      height: 800,
+      alt: getDescriptiveAltText(slug, categoryTitle, idx),
+    }));
+
+    totalPhotoCount = apiCategory ? apiCategory.photo_count : apiPhotos.length;
+    coverImage =
+      apiCategory?.cover_image_url ||
+      apiPhotos.find((p) => p.is_cover)?.image_url ||
+      apiPhotos[0].image_url;
+  } else if (apiCategory) {
+    coverImage = apiCategory.cover_image_url || "/portfolio/wedding/cover.jpg";
+    totalPhotoCount = apiCategory.photo_count;
+  }
+
+  // If no dynamic images fetched from API and we have a local fallback folder, fall back gracefully
+  if (galleryImages.length === 0 && categoryDef && !apiCategory) {
     const fallback = getLocalFallbackGallery(categoryDef);
     coverImage = coverImage || fallback.coverImage;
     totalPhotoCount = totalPhotoCount || fallback.totalPhotoCount;

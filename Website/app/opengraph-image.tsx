@@ -1,7 +1,5 @@
 import { ImageResponse } from "next/og";
 
-export const runtime = "edge";
-
 export const alt = "IMPOO Digital Studio — Luxury Wedding Photography & Cinematography in Mysore & HD Kote";
 export const size = {
   width: 1200,

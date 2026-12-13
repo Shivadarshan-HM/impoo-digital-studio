@@ -7,6 +7,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import styles from "./AboutSection.module.css";
 import { HangingIdCard } from "@/components/lightswind/hanging-id-card";
 import { ScrollRevealText } from "@/components/animate-ui/components/ScrollRevealText";
+import { scrollToTarget } from "@/lib/scroll";
 
 export default function AboutSection() {
   const sectionRef = useRef<HTMLElement>(null);
@@ -41,16 +42,16 @@ export default function AboutSection() {
 
     const ctx = gsap.context(() => {
       // Initial state: hidden + shifted down
-      gsap.set(elementsRef.current, { opacity: 0, y: 28 });
+      gsap.set(elementsRef.current, { opacity: 0, y: 20 });
       if (imageWrapperRef.current) {
         gsap.set(imageWrapperRef.current, { opacity: 0, scale: 0.98 });
       }
 
-      // Timeline trigger when 75% in viewport
+      // Timeline trigger synchronized cleanly with ScrollRevealText
       const tl = gsap.timeline({
         scrollTrigger: {
           trigger: section,
-          start: "top 75%",
+          start: "top 82%",
           once: true,
         },
       });
@@ -59,9 +60,9 @@ export default function AboutSection() {
       tl.to(elementsRef.current, {
         opacity: 1,
         y: 0,
-        duration: 0.9,
+        duration: 0.72,
         ease: "power3.out",
-        stagger: 0.12,
+        stagger: 0.1,
       });
 
       // Animate founder image reveal simultaneously
@@ -71,10 +72,10 @@ export default function AboutSection() {
           {
             opacity: 1,
             scale: 1,
-            duration: 1.1,
+            duration: 0.9,
             ease: "power3.out",
           },
-          "-=0.7"
+          "-=0.55"
         );
       }
     }, section);
@@ -83,10 +84,7 @@ export default function AboutSection() {
   }, []);
 
   const scrollToPortfolio = () => {
-    const portfolioEl = document.getElementById("portfolio");
-    if (portfolioEl) {
-      portfolioEl.scrollIntoView({ behavior: "smooth" });
-    }
+    scrollToTarget("#portfolio");
   };
 
   return (
@@ -132,7 +130,7 @@ export default function AboutSection() {
 
           {/* Right Side: Large Founder Portrait (55%) */}
           <div ref={imageWrapperRef} className={styles.imageWrapper}>
-            <div className="flex items-center justify-center w-full h-full pt-12 md:pt-0 pb-16 scale-125 md:scale-150">
+            <div className="flex items-center justify-center w-full h-full pt-4 pb-6 md:pt-0 md:pb-16 scale-100 sm:scale-110 md:scale-150">
               <HangingIdCard
                 name="Ravikumar IMPOO"
                 role="Lead Cinematographer"

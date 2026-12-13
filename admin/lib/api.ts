@@ -283,6 +283,16 @@ export async function setCoverPhoto(id: number): Promise<Photo> {
   });
 }
 
+export async function updatePhoto(
+  id: number,
+  payload: Partial<Pick<Photo, "is_published" | "display_order" | "is_cover">>
+): Promise<Photo> {
+  return apiFetch<Photo>(`/admin/photos/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+}
+
 export async function reorderPhotos(
   items: { id: number; display_order: number }[]
 ): Promise<{ message: string }> {

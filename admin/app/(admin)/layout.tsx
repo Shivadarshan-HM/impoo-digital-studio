@@ -20,6 +20,7 @@ export default function AdminLayout({
   const [collapsed, setCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [authenticating, setAuthenticating] = useState(true);
+  const [adminEmail, setAdminEmail] = useState<string | null>(null);
 
   useEffect(() => {
     const checkAuth = async () => {
@@ -30,7 +31,8 @@ export default function AdminLayout({
       }
 
       try {
-        await getMe();
+        const me = await getMe();
+        setAdminEmail(me.email);
         setAuthenticating(false);
       } catch {
         removeStoredToken();
@@ -81,7 +83,10 @@ export default function AdminLayout({
 
         {/* Main Content Area */}
         <div className="flex-1 flex flex-col min-w-0">
-          <Topbar onOpenMobileMenu={() => setMobileMenuOpen(true)} />
+          <Topbar
+            onOpenMobileMenu={() => setMobileMenuOpen(true)}
+            adminEmail={adminEmail}
+          />
 
           {/* Smooth Page Transitions & Error Boundary */}
           <main className="flex-1 p-4 md:p-8 max-w-7xl w-full mx-auto">

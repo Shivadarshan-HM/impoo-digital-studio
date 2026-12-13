@@ -4,10 +4,51 @@ import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import styles from "./ContactSection.module.css";
-import { submitLead } from "@/lib/api";
+import { submitLead, type PublicStudioSettings } from "@/lib/api";
 import { ScrollRevealText } from "@/components/animate-ui/components/ScrollRevealText";
 
-export default function ContactSection() {
+function parseEventDateInput(raw: string): string | null | "invalid" {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+
+  // Match YYYY-MM-DD
+  const isoMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
+  if (isoMatch) {
+    const [, y, m, d] = isoMatch;
+    const date = new Date(Date.UTC(Number(y), Number(m) - 1, Number(d)));
+    if (
+      date.getUTCFullYear() === Number(y) &&
+      date.getUTCMonth() === Number(m) - 1 &&
+      date.getUTCDate() === Number(d)
+    ) {
+      return `${y}-${m}-${d}`;
+    }
+    return "invalid";
+  }
+
+  // Match DD/MM/YYYY or DD-MM-YYYY
+  const dmyMatch = /^(\d{2})[/-](\d{2})[/-](\d{4})$/.exec(trimmed);
+  if (dmyMatch) {
+    const [, d, m, y] = dmyMatch;
+    const date = new Date(Date.UTC(Number(y), Number(m) - 1, Number(d)));
+    if (
+      date.getUTCFullYear() === Number(y) &&
+      date.getUTCMonth() === Number(m) - 1 &&
+      date.getUTCDate() === Number(d)
+    ) {
+      return `${y}-${m}-${d}`;
+    }
+    return "invalid";
+  }
+
+  return "invalid";
+}
+
+export default function ContactSection({
+  studioSettings,
+}: {
+  studioSettings?: PublicStudioSettings | null;
+}) {
   const sectionRef = useRef<HTMLElement>(null);
   const elementsRef = useRef<(HTMLElement | null)[]>([]);
 
@@ -19,9 +60,11 @@ export default function ContactSection() {
     name: "",
     phone: "",
     email: "",
+    eventType: "Wedding",
     date: "",
     location: "",
     message: "",
+    hpWebsite: "",
   });
 
   const addToRefs = (el: HTMLElement | null) => {
@@ -43,12 +86,12 @@ export default function ContactSection() {
     }
 
     const ctx = gsap.context(() => {
-      gsap.set(elementsRef.current, { opacity: 0, y: 24 });
+      gsap.set(elementsRef.current, { opacity: 0, y: 20 });
 
       const tl = gsap.timeline({
         scrollTrigger: {
           trigger: section,
-          start: "top 75%",
+          start: "top 82%",
           once: true,
         },
       });
@@ -56,7 +99,7 @@ export default function ContactSection() {
       tl.to(elementsRef.current, {
         opacity: 1,
         y: 0,
-        duration: 0.9,
+        duration: 0.72,
         ease: "power3.out",
         stagger: 0.08,
       });
@@ -65,7 +108,9 @@ export default function ContactSection() {
     return () => ctx.revert();
   }, []);
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+  const handleChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
+  ) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
@@ -73,18 +118,19 @@ export default function ContactSection() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setFeedback(null);
+
+    const parsedDate = parseEventDateInput(formData.date);
+    if (parsedDate === "invalid") {
+      setFeedback({
+        type: "error",
+        message: "Please enter a valid date in YYYY-MM-DD or DD/MM/YYYY format.",
+      });
+      return;
+    }
+
     setSubmitting(true);
 
     try {
-      // Format date if user provided YYYY-MM-DD or valid date string, or pass null
-      let parsedDate: string | null = null;
-      if (formData.date.trim()) {
-        const d = new Date(formData.date.trim());
-        if (!isNaN(d.getTime())) {
-          parsedDate = d.toISOString().split("T")[0];
-        }
-      }
-
       const combinedMessage = formData.location.trim()
         ? `Location: ${formData.location.trim()}\n\n${formData.message.trim()}`
         : formData.message.trim();
@@ -93,9 +139,10 @@ export default function ContactSection() {
         name: formData.name.trim(),
         phone: formData.phone.trim(),
         email: formData.email.trim(),
-        event_type: "Wedding",
+        event_type: formData.eventType || "Wedding",
         event_date: parsedDate,
         message: combinedMessage,
+        hp_website: formData.hpWebsite || undefined,
       });
 
       setFeedback({
@@ -108,14 +155,20 @@ export default function ContactSection() {
         name: "",
         phone: "",
         email: "",
+        eventType: "Wedding",
         date: "",
         location: "",
         message: "",
+        hpWebsite: "",
       });
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const msg =
+        err instanceof Error && err.message
+          ? err.message
+          : "Failed to submit inquiry. Please try again or reach out directly on WhatsApp.";
       setFeedback({
         type: "error",
-        message: err.message || "Failed to submit inquiry. Please try again or reach out directly on WhatsApp.",
+        message: msg,
       });
     } finally {
       setSubmitting(false);
@@ -133,7 +186,7 @@ export default function ContactSection() {
           </ScrollRevealText>
 
           <ScrollRevealText type="crazy" as="h2" className={styles.heading}>
-            Let's Create Something Beautiful Together.
+            Let&apos;s Create Something Beautiful Together.
           </ScrollRevealText>
           
           <div ref={addToRefs} className={styles.divider} aria-hidden="true" />
@@ -206,7 +259,25 @@ export default function ContactSection() {
               </div>
 
               <div ref={addToRefs} className={styles.inputGroup}>
-                <label htmlFor="date" className={styles.label}>Wedding Date</label>
+                <label htmlFor="eventType" className={styles.label}>Event Type *</label>
+                <select
+                  id="eventType"
+                  name="eventType"
+                  value={formData.eventType}
+                  onChange={handleChange}
+                  className={styles.input}
+                >
+                  <option value="Wedding" className="bg-[#121212] text-[#F5F2EB]">Wedding</option>
+                  <option value="Pre-Wedding" className="bg-[#121212] text-[#F5F2EB]">Pre-Wedding</option>
+                  <option value="Haldi" className="bg-[#121212] text-[#F5F2EB]">Haldi</option>
+                  <option value="Reception" className="bg-[#121212] text-[#F5F2EB]">Reception</option>
+                  <option value="Baby Shoot" className="bg-[#121212] text-[#F5F2EB]">Baby Shoot</option>
+                  <option value="Other" className="bg-[#121212] text-[#F5F2EB]">Other</option>
+                </select>
+              </div>
+
+              <div ref={addToRefs} className={styles.inputGroup}>
+                <label htmlFor="date" className={styles.label}>Event Date</label>
                 <input
                   type="text"
                   id="date"
@@ -215,6 +286,20 @@ export default function ContactSection() {
                   onChange={handleChange}
                   className={styles.input}
                   placeholder="YYYY-MM-DD or DD/MM/YYYY"
+                />
+              </div>
+
+              {/* Honeypot spam trap */}
+              <div className="hidden" aria-hidden="true">
+                <label htmlFor="hpWebsite">Website</label>
+                <input
+                  type="text"
+                  id="hpWebsite"
+                  name="hpWebsite"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  value={formData.hpWebsite}
+                  onChange={handleChange}
                 />
               </div>
               
@@ -255,17 +340,29 @@ export default function ContactSection() {
           {/* Right Side (55%) - Location & Map */}
           <div className={styles.locationWrapper}>
             <div ref={addToRefs} className={styles.addressBox}>
-              <h3 className={styles.studioName}>IMPOO Digital Studio</h3>
+              <h3 className={styles.studioName}>
+                {studioSettings?.studio_name || "IMPOO Digital Studio"}
+              </h3>
               <p className={styles.address}>
-                N.G Complex<br />
-                Belaganahalli Road<br />
-                Opposite Police Station<br />
-                Heggadadevanakote<br />
-                Karnataka – 571114<br />
-                India
+                {studioSettings?.address ? (
+                  <>
+                    {studioSettings.address}
+                    <br />
+                    India
+                  </>
+                ) : (
+                  <>
+                    N.G Complex<br />
+                    Belaganahalli Road<br />
+                    Opposite Police Station<br />
+                    Heggadadevanakote<br />
+                    Karnataka – 571114<br />
+                    India
+                  </>
+                )}
                 <br />
                 <br />
-                <strong>Whatsapp : +91-9739747628</strong>
+                <strong>Whatsapp : {studioSettings?.phone || "+91-9739747628"}</strong>
               </p>
             </div>
 

@@ -54,9 +54,10 @@ export function TwistingRibbon({
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    let animationFrameId: number;
+    let animationFrameId: number | null = null;
     let width = container.clientWidth;
     let height = container.clientHeight;
+    let isVisible = true;
 
     // ── Configuration ───────────────────────────────────────────────────
     const RIBBON_HALF_W = 14; 
@@ -104,13 +105,19 @@ export function TwistingRibbon({
     const EDGE_WEIGHT = 0.5;
 
     let t = 0;
+    let lastDrawTime = 0;
+    const FRAME_INTERVAL_MS = 1000 / 35;
+    const prefersReducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
 
     function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
       width = container!.clientWidth;
       height = container!.clientHeight;
-      canvas!.width = width * window.devicePixelRatio;
-      canvas!.height = height * window.devicePixelRatio;
-      ctx!.scale(window.devicePixelRatio, window.devicePixelRatio);
+      canvas!.width = width * dpr;
+      canvas!.height = height * dpr;
+      ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
 
     window.addEventListener("resize", resize);
@@ -288,8 +295,8 @@ export function TwistingRibbon({
       }
     }
 
-    function render() {
-      ctx!.clearRect(0, 0, canvas!.width, canvas!.height);
+    function paintFrame() {
+      ctx!.clearRect(0, 0, width, height);
       t += waveSpeed;
 
       // Detect dark mode from the document element
@@ -301,15 +308,53 @@ export function TwistingRibbon({
 
       drawShadow(tops, bots, isDark);
       drawRibbon(tops, bots, twists, t, isDark);
+    }
+
+    function render(now: number) {
+      if (!isVisible || document.hidden || prefersReducedMotion) {
+        animationFrameId = null;
+        return;
+      }
+
+      if (now - lastDrawTime >= FRAME_INTERVAL_MS) {
+        lastDrawTime = now;
+        paintFrame();
+      }
 
       animationFrameId = requestAnimationFrame(render);
     }
 
-    render();
+    const startOrStop = () => {
+      if (isVisible && !document.hidden && !prefersReducedMotion) {
+        if (animationFrameId === null) {
+          animationFrameId = requestAnimationFrame(render);
+        }
+      } else if (animationFrameId !== null) {
+        cancelAnimationFrame(animationFrameId);
+        animationFrameId = null;
+      }
+    };
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        isVisible = entries[0]?.isIntersecting ?? true;
+        startOrStop();
+      },
+      { rootMargin: "200px" }
+    );
+    io.observe(container);
+
+    const onVisibilityChange = () => startOrStop();
+    document.addEventListener("visibilitychange", onVisibilityChange);
+
+    paintFrame();
+    startOrStop();
 
     return () => {
+      io.disconnect();
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       window.removeEventListener("resize", resize);
-      cancelAnimationFrame(animationFrameId);
+      if (animationFrameId !== null) cancelAnimationFrame(animationFrameId);
     };
   }, [segments, waveSpeed, waveAmplitude, twistCycles, lightColors, darkColors]);
 

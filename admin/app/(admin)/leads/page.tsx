@@ -1,27 +1,19 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
 import {
-  Users,
   Search,
   Filter,
   PhoneCall,
-  Mail,
-  Calendar,
-  MessageSquare,
   Trash2,
   Eye,
-  ExternalLink,
   Copy,
   Check,
   ChevronLeft,
   ChevronRight,
-  Sparkles,
-  X,
 } from "lucide-react";
 
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -38,6 +30,7 @@ import { Sheet } from "@/components/ui/sheet";
 import { AlertDialog } from "@/components/ui/alert-dialog";
 import { useToast } from "@/components/ui/toast";
 import { getLeads, updateLeadStatus, deleteLead, Lead, LeadStatus } from "@/lib/api";
+import { getErrorMessage } from "@/lib/utils";
 
 export default function LeadsPage() {
   const { toast } = useToast();
@@ -70,10 +63,10 @@ export default function LeadsPage() {
       });
       setLeads(data.items);
       setTotalLeads(data.total);
-    } catch (err: any) {
+    } catch (err: unknown) {
       toast({
         title: "Error Loading Leads",
-        description: err.message || "Failed to fetch client inquiries.",
+        description: getErrorMessage(err, "Failed to fetch client inquiries."),
         variant: "error",
       });
     } finally {
@@ -100,10 +93,10 @@ export default function LeadsPage() {
         description: `Lead status changed to "${newStatus}".`,
         variant: "success",
       });
-    } catch (err: any) {
+    } catch (err: unknown) {
       toast({
         title: "Update Failed",
-        description: err.message || "Failed to update lead status.",
+        description: getErrorMessage(err, "Failed to update lead status."),
         variant: "error",
       });
     }
@@ -125,10 +118,10 @@ export default function LeadsPage() {
         setSelectedLead(null);
       }
       fetchLeads();
-    } catch (err: any) {
+    } catch (err: unknown) {
       toast({
         title: "Delete Failed",
-        description: err.message || "Failed to delete lead.",
+        description: getErrorMessage(err, "Failed to delete lead."),
         variant: "error",
       });
     } finally {
