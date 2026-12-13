@@ -1,62 +1,46 @@
 import type { Metadata } from "next";
-import { Inter, Cormorant, Bebas_Neue, Cormorant_Garamond, Manrope, JetBrains_Mono, Alex_Brush, Cinzel } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 
-const cinzel = Cinzel({
+const cinzel = localFont({
+  src: "./fonts/cinzel-latin.woff2",
+  weight: "400 600",
+  style: "normal",
   variable: "--font-brand",
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
   display: "swap",
 });
 
-const inter = Inter({
-  variable: "--font-inter",
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
-  display: "swap",
-});
-
-const cormorant = Cormorant({
-  variable: "--font-cormorant",
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
-  display: "swap",
-});
-
-const bebasNeue = Bebas_Neue({
-  variable: "--font-bebas",
-  subsets: ["latin"],
-  weight: "400",
-  display: "swap",
-});
-
-const cormorantGaramond = Cormorant_Garamond({
+const cormorantGaramond = localFont({
+  src: [
+    {
+      path: "./fonts/cormorant-garamond-normal-latin.woff2",
+      weight: "400 700",
+      style: "normal",
+    },
+    {
+      path: "./fonts/cormorant-garamond-italic-latin.woff2",
+      weight: "400 700",
+      style: "italic",
+    },
+  ],
   variable: "--font-cormorant-garamond",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  style: ["normal", "italic"],
   display: "swap",
 });
 
-const alexBrush = Alex_Brush({
-  variable: "--font-signature",
-  subsets: ["latin"],
-  weight: "400",
-  display: "swap",
-});
-
-const manrope = Manrope({
+const manrope = localFont({
+  src: "./fonts/manrope-latin.woff2",
+  weight: "400 600",
+  style: "normal",
   variable: "--font-manrope",
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
   display: "swap",
 });
 
-const jetbrainsMono = JetBrains_Mono({
+const jetbrainsMono = localFont({
+  src: "./fonts/jetbrains-mono-latin.woff2",
+  weight: "400 500",
+  style: "normal",
   variable: "--font-jetbrains-mono",
-  subsets: ["latin"],
-  weight: ["400", "500"],
   display: "swap",
 });
 
@@ -140,7 +124,7 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${inter.variable} ${cormorant.variable} ${bebasNeue.variable} ${cormorantGaramond.variable} ${alexBrush.variable} ${manrope.variable} ${jetbrainsMono.variable} ${cinzel.variable} h-full antialiased`}
+      className={`${cormorantGaramond.variable} ${manrope.variable} ${jetbrainsMono.variable} ${cinzel.variable} h-full antialiased`}
     >
       <body suppressHydrationWarning className="min-h-full bg-[#090909] text-[#F5F2EB]">
         <ErrorBoundary>
